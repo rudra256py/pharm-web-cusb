@@ -16,6 +16,8 @@ export type Notice = {
   discipline: string;
   author_id: string;
   author_name: string;
+  image_path: string | null;
+  pinned: boolean;
   created_at: string;
 };
 
@@ -24,8 +26,10 @@ export type LectureNote = {
   title: string;
   subject: string;
   discipline: string;
-  file_path: string;
-  file_name: string;
+  kind: "pdf" | "video";
+  file_path: string | null;
+  file_name: string | null;
+  video_url: string | null;
   uploader_id: string;
   uploader_name: string;
   created_at: string;
