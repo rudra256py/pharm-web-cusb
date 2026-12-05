@@ -21,6 +21,7 @@ export default function HomePage() {
     supabase
       .from("notices")
       .select("*")
+      .order("pinned", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(4)
       .then(({ data }) => setNotices((data as Notice[]) ?? []));
@@ -53,7 +54,10 @@ export default function HomePage() {
               )}
               {notices?.map((n) => (
                 <Link key={n.id} href="/notices" className="block py-3 hover:text-brand">
-                  <p className="font-medium">{n.title}</p>
+                  <p className="font-medium">
+                    {n.pinned && <span className="mr-2 rounded bg-amber px-1.5 py-0.5 text-xs font-semibold text-white">Highlight</span>}
+                    {n.title}
+                  </p>
                   <p className="text-xs text-ink/60">
                     {formatDate(n.created_at)} · {disciplineLabel(n.discipline)}
                   </p>
