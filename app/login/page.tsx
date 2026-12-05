@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import PageHeader from "@/components/PageHeader";
+import Turnstile, { type TurnstileHandle } from "@/components/Turnstile";
 import { supabase, isConfigured } from "@/lib/supabase";
 import { DISCIPLINES } from "@/lib/constants";
 
@@ -15,6 +16,8 @@ export default function LoginPage() {
   const [discipline, setDiscipline] = useState("dpharm");
   const [requestedRole, setRequestedRole] = useState("student");
   const [busy, setBusy] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const turnstileRef = useRef<TurnstileHandle>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function submit(e: React.FormEvent) {
@@ -23,8 +26,13 @@ export default function LoginPage() {
     setMsg(null);
 
     if (mode === "login") {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+        options: { captchaToken },
+      });
       setBusy(false);
+      turnstileRef.current?.reset();
       if (error) return setMsg({ ok: false, text: error.message });
       router.push("/");
       return;
@@ -34,10 +42,12 @@ export default function LoginPage() {
       email,
       password,
       options: {
+        captchaToken,
         data: { full_name: fullName.trim(), discipline, requested_role: requestedRole },
       },
     });
     setBusy(false);
+    turnstileRef.current?.reset();
     if (error) return setMsg({ ok: false, text: error.message });
     if (data.session) {
       router.push("/");
@@ -109,11 +119,13 @@ export default function LoginPage() {
             {mode === "signup" && <p className="mt-1 text-xs text-ink/60">At least 6 characters.</p>}
           </div>
 
+          <Turnstile ref={turnstileRef} onToken={setCaptchaToken} />
+
           {msg && (
             <p className={`rounded-md p-3 text-sm ${msg.ok ? "bg-brand-tint text-brand-dark" : "bg-red-50 text-red-700"}`}>{msg.text}</p>
           )}
 
-          <button className="btn-primary w-full" disabled={busy}>
+          <button className="btn-primary w-full" disabled={busy || !captchaToken}>
             {busy ? "Please wait…" : mode === "login" ? "Log in" : "Create account"}
           </button>
 
