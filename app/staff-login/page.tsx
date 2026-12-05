@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import PageHeader from "@/components/PageHeader";
+import Turnstile, { type TurnstileHandle } from "@/components/Turnstile";
 import { supabase, isConfigured } from "@/lib/supabase";
 import { isStaff, isTop } from "@/lib/constants";
 
@@ -16,6 +17,8 @@ export default function StaffLoginPage() {
   const [factorId, setFactorId] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [captchaToken, setCaptchaToken] = useState("");
+  const turnstileRef = useRef<TurnstileHandle>(null);
 
   async function finish() {
     const { data: u } = await supabase.auth.getUser();
@@ -35,8 +38,13 @@ export default function StaffLoginPage() {
     e.preventDefault();
     setBusy(true);
     setMsg("");
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+      options: { captchaToken },
+    });
     if (error) {
+      turnstileRef.current?.reset();
       setBusy(false);
       return setMsg("Wrong email or password.");
     }
@@ -83,8 +91,9 @@ export default function StaffLoginPage() {
               <label className="label" htmlFor="sp">Password</label>
               <input id="sp" type="password" required autoComplete="current-password" className="input" value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
+            <Turnstile ref={turnstileRef} onToken={setCaptchaToken} />
             {msg && <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">{msg}</p>}
-            <button className="btn-primary w-full" disabled={busy}>{busy ? "Please wait…" : "Log in"}</button>
+            <button className="btn-primary w-full" disabled={busy || !captchaToken}>{busy ? "Please wait…" : "Log in"}</button>
           </form>
         ) : (
           <form onSubmit={verify} className="panel mx-auto max-w-md space-y-4">
