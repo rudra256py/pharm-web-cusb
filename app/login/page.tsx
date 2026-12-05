@@ -54,7 +54,7 @@ export default function LoginPage() {
     <>
       <PageHeader
         title={mode === "login" ? "Login" : "Create an account"}
-        subtitle="Students and alumni can sign up here. Uploader access (class representatives and faculty) is given by the department admin."
+        subtitle="Students and alumni can sign up here. Staff access (Vice Admin and Sub-admins) is given by the department Admin."
       />
       <div className="px-4 py-8">
         <form onSubmit={submit} className="panel mx-auto max-w-md space-y-4">
