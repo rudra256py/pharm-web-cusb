@@ -6,12 +6,18 @@ import RoleGuard from "@/components/RoleGuard";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
 import type { Profile } from "@/lib/types";
-import { DISCIPLINES, MAX_IMAGE_MB, ROLE_LABELS, safeFileName, type Role } from "@/lib/constants";
+import { compressImage } from "@/lib/image";
+import { DISCIPLINES, MAX_IMAGE_MB, ROLE_LABELS, isTop, safeFileName, type Role } from "@/lib/constants";
 
 type Msg = { ok: boolean; text: string } | null;
 
 function UsersPanel() {
-  const { user } = useAuth();
+  const { user, profile: me } = useAuth();
+  const iAmAdmin = me?.role === "admin";
+  // Vice Admin can only hand out Student / Alumni / Sub-admin (the database enforces this too).
+  const assignable = (Object.keys(ROLE_LABELS) as Role[]).filter(
+    (r) => iAmAdmin || r === "student" || r === "alumni" || r === "uploader"
+  );
   const [people, setPeople] = useState<Profile[] | null>(null);
   const [edits, setEdits] = useState<Record<string, { role: Role; discipline: string }>>({});
   const [query, setQuery] = useState("");
@@ -50,8 +56,12 @@ function UsersPanel() {
     <section className="panel">
       <h2 className="text-xl font-semibold text-brand-dark">Manage users</h2>
       <p className="mt-1 text-sm text-ink/70">
-        Give class representatives and faculty the <strong>Uploader</strong> role and set their programme. They can then
-        post notices and upload PDFs for that programme only.
+        Make a person a <strong>Sub-admin</strong> and set their programme. They can then post notices, photos, PDFs and
+        video links for that programme only, and delete only their own posts.
+        {iAmAdmin
+          ? " Vice Admins can do this for all programmes and can also manage Sub-admins."
+          : " As Vice Admin you can manage Students, Alumni and Sub-admins."}
+        {" "}New staff: ask them to create a normal account first (Login → Create an account), then search their email here.
       </p>
       <div className="mt-4 max-w-sm">
         <label className="label" htmlFor="uq">Search by name or email</label>
@@ -78,6 +88,7 @@ function UsersPanel() {
               const cur = edits[p.id] ?? { role: p.role, discipline: p.discipline };
               const changed = cur.role !== p.role || cur.discipline !== p.discipline;
               const isMe = p.id === user?.id;
+              const locked = isMe || (!iAmAdmin && isTop(p.role));
               return (
                 <tr key={p.id}>
                   <td className="py-2 pr-3">{p.full_name || "-"}</td>
@@ -87,10 +98,10 @@ function UsersPanel() {
                       aria-label={`Role for ${p.email}`}
                       className="input !py-1"
                       value={cur.role}
-                      disabled={isMe}
+                      disabled={locked}
                       onChange={(e) => setEdits((s) => ({ ...s, [p.id]: { ...cur, role: e.target.value as Role } }))}
                     >
-                      {(Object.keys(ROLE_LABELS) as Role[]).map((r) => (
+                      {(locked ? (Object.keys(ROLE_LABELS) as Role[]) : assignable).map((r) => (
                         <option key={r} value={r}>{ROLE_LABELS[r]}</option>
                       ))}
                     </select>
@@ -100,6 +111,7 @@ function UsersPanel() {
                       aria-label={`Programme for ${p.email}`}
                       className="input !py-1"
                       value={cur.discipline}
+                      disabled={locked}
                       onChange={(e) => setEdits((s) => ({ ...s, [p.id]: { ...cur, discipline: e.target.value } }))}
                     >
                       {DISCIPLINES.map((d) => (
@@ -108,7 +120,7 @@ function UsersPanel() {
                     </select>
                   </td>
                   <td className="py-2 text-right">
-                    <button className="btn-primary !px-3 !py-1.5" disabled={!changed} onClick={() => save(p)}>Save</button>
+                    <button className="btn-primary !px-3 !py-1.5" disabled={!changed || locked} onClick={() => save(p)}>Save</button>
                   </td>
                 </tr>
               );
@@ -135,8 +147,12 @@ function GalleryPanel() {
 
     setBusy(true);
     setMsg(null);
-    const path = `${Date.now()}-${safeFileName(file.name)}`;
-    const up = await supabase.storage.from("gallery").upload(path, file, { contentType: file.type });
+    const small = await compressImage(file);
+    const path = `${Date.now()}-${safeFileName(small.name)}`;
+    const up = await supabase.storage.from("gallery").upload(path, small, {
+      contentType: small.type,
+      cacheControl: "31536000",
+    });
     if (up.error) {
       setBusy(false);
       return setMsg({ ok: false, text: up.error.message });
@@ -177,7 +193,7 @@ export default function AdminPage() {
   return (
     <>
       <PageHeader title="Admin" subtitle="Manage who can upload, and keep the gallery up to date." />
-      <RoleGuard allow={["admin"]}>
+      <RoleGuard allow={["admin", "vice_admin"]}>
         <div className="mx-auto max-w-5xl space-y-8 px-4 py-8">
           <UsersPanel />
           <GalleryPanel />
