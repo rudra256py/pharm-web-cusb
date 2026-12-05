@@ -5,6 +5,7 @@ import PageHeader from "@/components/PageHeader";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
 import type { GalleryItem } from "@/lib/types";
+import { isTop } from "@/lib/constants";
 
 export default function GalleryPage() {
   const { profile } = useAuth();
@@ -45,10 +46,10 @@ export default function GalleryPage() {
             return (
               <figure key={it.id} className="mb-4 break-inside-avoid overflow-hidden rounded-lg border border-ink/10 bg-white">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={url} alt={it.title} loading="lazy" className="w-full" />
+                <img src={url} alt={it.title} loading="lazy" decoding="async" className="w-full" />
                 <figcaption className="flex items-center justify-between gap-2 p-3 text-sm">
                   <span>{it.title}</span>
-                  {profile?.role === "admin" && (
+                  {isTop(profile?.role) && (
                     <button className="btn-danger" onClick={() => remove(it)}>Delete</button>
                   )}
                 </figcaption>
