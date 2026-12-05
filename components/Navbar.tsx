@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { ROLE_LABELS } from "@/lib/constants";
+import { ROLE_LABELS, isStaff, isTop } from "@/lib/constants";
 import { site } from "@/data/site";
 
 const LINKS = [
@@ -24,10 +24,10 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
 
   const links = [...LINKS];
-  if (profile && (profile.role === "uploader" || profile.role === "admin")) {
+  if (profile && isStaff(profile.role)) {
     links.push({ href: "/upload", label: "Upload" });
   }
-  if (profile?.role === "admin") {
+  if (profile && isTop(profile.role)) {
     links.push({ href: "/admin", label: "Admin" });
   }
 
