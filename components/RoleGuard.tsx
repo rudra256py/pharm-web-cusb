@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, type ReactNode } from "react";
 import { useAuth } from "@/context/AuthContext";
 import type { Role } from "@/lib/constants";
 
@@ -13,6 +14,14 @@ export default function RoleGuard({
   children: ReactNode;
 }) {
   const { user, profile, loading } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  // One login for every member page: if the session is missing, send the
+  // visitor to the normal login and bring them back here afterwards.
+  useEffect(() => {
+    if (!loading && !user) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+  }, [loading, user, router, pathname]);
 
   if (loading) {
     return <p className="py-16 text-center text-sm text-ink/60">Loading…</p>;
@@ -25,7 +34,7 @@ export default function RoleGuard({
         <p className="mt-2 text-sm text-ink/70">
           This page is only for registered members of the department.
         </p>
-        <Link href="/login" className="btn-primary mt-4">
+        <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="btn-primary mt-4">
           Go to login
         </Link>
       </div>
