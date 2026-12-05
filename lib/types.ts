@@ -6,6 +6,7 @@ export type Profile = {
   full_name: string;
   role: Role;
   discipline: string;
+  enrollment_number: string | null;
   created_at: string;
 };
 
@@ -53,5 +54,26 @@ export type GalleryItem = {
   id: string;
   title: string;
   image_path: string;
+  created_at: string;
+};
+
+export type Video = {
+  id: string;
+  title: string;
+  youtube_url: string;
+  description: string;
+  created_at: string;
+};
+
+export type DriveFile = {
+  id: string;
+  title: string;
+  subject: string;
+  discipline: string;
+  drive_file_id: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number | null;
+  uploader_name: string;
   created_at: string;
 };
