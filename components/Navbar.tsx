@@ -13,7 +13,9 @@ const LINKS = [
   { href: "/faculty", label: "Faculty" },
   { href: "/notices", label: "Notices" },
   { href: "/lecture-notes", label: "Lecture Notes" },
+  { href: "/library", label: "Library" },
   { href: "/gallery", label: "Gallery" },
+  { href: "/videos", label: "Videos" },
   { href: "/alumni", label: "Alumni" },
 ];
 
@@ -24,6 +26,7 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
 
   const links = [...LINKS];
+  if (user) links.unshift({ href: "/dashboard", label: "Dashboard" });
   if (profile && isStaff(profile.role)) {
     links.push({ href: "/upload", label: "Upload" });
   }
@@ -83,9 +86,10 @@ export default function Navbar() {
               </button>
             </div>
           ) : (
-            <Link href="/login" className="btn-primary ml-2">
-              Login
-            </Link>
+            <div className="ml-2 flex items-center gap-2">
+              <Link href="/signup" className="btn-ghost !px-3 !py-1.5">Sign up</Link>
+              <Link href="/login" className="btn-primary">Login</Link>
+            </div>
           )}
         </div>
 
@@ -117,9 +121,14 @@ export default function Navbar() {
                 Log out {profile ? `(${ROLE_LABELS[profile.role]})` : ""}
               </button>
             ) : (
-              <Link href="/login" className="btn-primary mt-2" onClick={() => setOpen(false)}>
-                Login
-              </Link>
+              <>
+                <Link href="/login" className="btn-primary mt-2" onClick={() => setOpen(false)}>
+                  Login
+                </Link>
+                <Link href="/signup" className="btn-ghost" onClick={() => setOpen(false)}>
+                  Sign up
+                </Link>
+              </>
             )}
           </div>
         </div>
