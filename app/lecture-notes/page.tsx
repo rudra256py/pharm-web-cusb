@@ -6,7 +6,7 @@ import RoleGuard from "@/components/RoleGuard";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
 import type { LectureNote } from "@/lib/types";
-import { DISCIPLINES, disciplineLabel, formatDate } from "@/lib/constants";
+import { DISCIPLINES, disciplineLabel, formatDate, isTop } from "@/lib/constants";
 
 function NotesList() {
   const { profile } = useAuth();
@@ -21,6 +21,7 @@ function NotesList() {
       .from("lecture_notes")
       .select("*")
       .order("created_at", { ascending: false })
+      .limit(200)
       .then(({ data, error }) => {
         if (error) setError(error.message);
         setNotes((data as LectureNote[]) ?? []);
@@ -29,9 +30,14 @@ function NotesList() {
 
   async function download(n: LectureNote) {
     setError("");
+    if (n.kind === "video") {
+      if (n.video_url?.startsWith("https://")) window.open(n.video_url, "_blank", "noopener,noreferrer");
+      return;
+    }
+    if (!n.file_path) return;
     const { data, error } = await supabase.storage
       .from("lecture-notes")
-      .createSignedUrl(n.file_path, 120, { download: n.file_name });
+      .createSignedUrl(n.file_path, 120, { download: n.file_name ?? true });
     if (error || !data) {
       setError(error?.message ?? "Could not create the download link.");
       return;
@@ -49,14 +55,14 @@ function NotesList() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
       <p className="mb-5 text-sm text-ink/70">
-        Showing notes for <strong>{profile?.role === "admin" ? "all disciplines" : disciplineLabel(profile?.discipline ?? "")}</strong>.
+        Showing notes for <strong>{isTop(profile?.role) ? "all disciplines" : disciplineLabel(profile?.discipline ?? "")}</strong>.
       </p>
       <div className="mb-6 grid gap-4 sm:grid-cols-[1fr_14rem]">
         <div>
           <label className="label" htmlFor="q">Search by title or subject</label>
           <input id="q" className="input" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
-        {profile?.role === "admin" && (
+        {isTop(profile?.role) && (
           <div>
             <label className="label" htmlFor="d">Discipline</label>
             <select id="d" className="input" value={disc} onChange={(e) => setDisc(e.target.value)}>
@@ -81,13 +87,13 @@ function NotesList() {
             <div>
               <h2 className="text-lg font-semibold text-brand-dark">{n.title}</h2>
               <p className="text-sm text-ink/70">
-                {n.subject} · {disciplineLabel(n.discipline)}
+                {n.kind === "video" ? "Video · " : ""}{n.subject} · {disciplineLabel(n.discipline)}
               </p>
               <p className="text-xs text-ink/55">
                 Uploaded by {n.uploader_name || "Faculty"} on {formatDate(n.created_at)}
               </p>
             </div>
-            <button className="btn-primary" onClick={() => download(n)}>Download PDF</button>
+            <button className="btn-primary" onClick={() => download(n)}>{n.kind === "video" ? "Watch video" : "Download PDF"}</button>
           </article>
         ))}
       </div>
