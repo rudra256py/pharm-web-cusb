@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { site } from "@/data/site";
 
 export default function Footer() {
@@ -12,6 +13,9 @@ export default function Footer() {
           <p>{site.address}</p>
           <p>{site.email}</p>
           <p>{site.phone}</p>
+          <Link href="/staff-login" className="mt-2 inline-block text-xs text-white/60 underline hover:text-white">
+            Staff login
+          </Link>
         </div>
       </div>
     </footer>
