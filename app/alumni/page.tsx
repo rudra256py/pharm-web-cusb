@@ -49,17 +49,15 @@ export default function AlumniPage() {
             <label htmlFor="q" className="label">Search alumni</label>
             <input id="q" className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, batch, company, city" />
           </div>
-          {(profile?.role === "alumni" || profile?.role === "admin") && (
-            <Link href="/alumni/my-profile" className="btn-primary">
-              {profile.role === "admin" ? "Add or edit my alumni profile" : "Create or edit my profile"}
-            </Link>
+          {profile?.role === "admin" && (
+            <Link href="/alumni/manage" className="btn-primary">Manage alumni (Admin)</Link>
           )}
         </div>
 
         {list === null && <p className="text-sm text-ink/60">Loading alumni…</p>}
         {list && shown.length === 0 && (
           <p className="panel text-sm text-ink/70">
-            No alumni found. Graduating students can sign up as Alumni and add their profile.
+            No alumni found. The department Admin adds alumni profiles.
           </p>
         )}
 
