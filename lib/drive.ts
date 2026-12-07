@@ -33,7 +33,12 @@ export async function accessToken(): Promise<string> {
     }),
     cache: "no-store",
   });
-  if (!res.ok) throw new Error("Google sign-in failed. Check the GOOGLE_* settings.");
+  if (!res.ok) {
+    // Only Google's short reason code is shown (never any secret value).
+    const j = (await res.json().catch(() => ({}))) as { error?: string };
+    const reason = j.error ? ` Reason: ${j.error}.` : "";
+    throw new Error(`Google sign-in failed. Check the GOOGLE_* settings.${reason}`);
+  }
   const j = (await res.json()) as { access_token: string; expires_in: number };
   cached = { token: j.access_token, exp: Date.now() + j.expires_in * 1000 };
   return cached.token;
