@@ -8,13 +8,47 @@ export function driveConfigured(): boolean {
   return Boolean(
     process.env.GOOGLE_CLIENT_ID &&
       process.env.GOOGLE_CLIENT_SECRET &&
-      process.env.GOOGLE_REFRESH_TOKEN &&
-      process.env.GOOGLE_DRIVE_FOLDER_ID
+      process.env.GOOGLE_REFRESH_TOKEN
   );
 }
 
-export function folderId(): string {
-  return process.env.GOOGLE_DRIVE_FOLDER_ID!;
+const FOLDER_NAME = "Pharm Website Files";
+let folderCache: string | null = null;
+
+// The "drive.file" permission only lets this website use folders IT created
+// (a folder you made by hand in Drive is invisible to it). So the website finds
+// or creates its own private folder the first time it is needed.
+export async function folderId(): Promise<string> {
+  if (folderCache) return folderCache;
+  const auth = { Authorization: `Bearer ${await accessToken()}` };
+  const q = encodeURIComponent(
+    `mimeType='application/vnd.google-apps.folder' and name='${FOLDER_NAME}' and trashed=false`
+  );
+  const found = await fetch(`${API}/files?q=${q}&fields=files(id)&pageSize=1&supportsAllDrives=true`, {
+    headers: auth,
+    cache: "no-store",
+  });
+  if (found.ok) {
+    const j = (await found.json()) as { files?: { id: string }[] };
+    if (j.files?.[0]) return (folderCache = j.files[0].id);
+  } else {
+    throw new Error(await driveError(found, "Could not look up the Drive folder"));
+  }
+  const made = await fetch(`${API}/files?fields=id&supportsAllDrives=true`, {
+    method: "POST",
+    headers: { ...auth, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: FOLDER_NAME, mimeType: "application/vnd.google-apps.folder" }),
+    cache: "no-store",
+  });
+  if (!made.ok) throw new Error(await driveError(made, "Could not create the Drive folder"));
+  return (folderCache = ((await made.json()) as { id: string }).id);
+}
+
+// Short, safe description of a Google error (status + reason, never secrets).
+async function driveError(res: Response, what: string): Promise<string> {
+  const j = (await res.json().catch(() => ({}))) as { error?: { message?: string; status?: string } };
+  const detail = j.error?.message ? ` ${j.error.message}` : "";
+  return `${what} (Google said ${res.status}${j.error?.status ? " " + j.error.status : ""}).${detail}`;
 }
 
 let cached: { token: string; exp: number } | null = null;
@@ -82,12 +116,12 @@ export async function startResumableUpload(opts: {
         // Lets the browser (and only this website) send the file bytes.
         Origin: opts.origin,
       },
-      body: JSON.stringify({ name: opts.name, mimeType: opts.mimeType, parents: [folderId()] }),
+      body: JSON.stringify({ name: opts.name, mimeType: opts.mimeType, parents: [await folderId()] }),
       cache: "no-store",
     }
   );
   const loc = res.headers.get("location");
-  if (!res.ok || !loc) throw new Error("Google Drive refused to start the upload.");
+  if (!res.ok || !loc) throw new Error(await driveError(res, "Google Drive refused to start the upload"));
   return loc;
 }
 
