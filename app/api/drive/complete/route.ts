@@ -23,7 +23,7 @@ export async function POST(req: Request) {
   if (!b?.fileId || !title || !validDisc) return NextResponse.json({ error: "Missing details." }, { status: 400 });
 
   const meta = await getMeta(b.fileId);
-  if (!meta || !meta.parents?.includes(folderId())) {
+  if (!meta || !meta.parents?.includes(await folderId())) {
     return NextResponse.json({ error: "File not found in the library folder." }, { status: 400 });
   }
 
