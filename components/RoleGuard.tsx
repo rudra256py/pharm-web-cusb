@@ -53,6 +53,17 @@ export default function RoleGuard({
     );
   }
 
+  if (profile.approved === false && (profile.role === "student" || profile.role === "alumni")) {
+    return (
+      <div className="panel mx-auto max-w-md text-center">
+        <h2 className="text-xl font-semibold">Waiting for approval</h2>
+        <p className="mt-2 text-sm text-ink/70">
+          A teacher will check your enrollment number and approve your account. Come back after that.
+        </p>
+      </div>
+    );
+  }
+
   if (allow && !allow.includes(profile.role)) {
     return (
       <div className="panel mx-auto max-w-md text-center">
