@@ -4,14 +4,15 @@ import { deleteFile, driveConfigured, isInlineSafe, openFile } from "@/lib/drive
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
 // GET /api/drive/files/<row id>[?download=1]
 // The browser never sees a Drive link or any Google credential: this route
 // checks the login + programme rule, then streams the bytes from Drive.
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const params = await ctx.params;
   if (!UUID.test(params.id)) return new NextResponse("Not found", { status: 404 });
   const { sb, user } = await getSessionUser();
   if (!user) return new NextResponse("Please log in.", { status: 401 });
@@ -42,7 +43,8 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
   return new Response(upstream.body, { status: upstream.status, headers });
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const params = await ctx.params;
   if (!UUID.test(params.id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const { sb, user, role } = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Please log in." }, { status: 401 });
