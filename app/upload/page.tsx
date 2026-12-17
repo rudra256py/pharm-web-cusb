@@ -1,17 +1,28 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/PageHeader";
 import RoleGuard from "@/components/RoleGuard";
 import MfaSetup from "@/components/MfaSetup";
 import ShareButton from "@/components/ShareButton";
+import FolderPicker from "@/components/FolderPicker";
+import SubjectInput from "@/components/SubjectInput";
+import { useSubjects } from "@/lib/useSubjects";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { compressImage, isSafeHttpsUrl } from "@/lib/image";
 import type { LectureNote, Notice } from "@/lib/types";
-import { DISCIPLINES, MAX_PDF_MB, disciplineLabel, formatDate, isTop, safeFileName } from "@/lib/constants";
+import { DISCIPLINES, MAX_PDF_MB, disciplineLabel, folderLabel, formatDate, isTop, safeFileName, type FolderValue } from "@/lib/constants";
 
 type Msg = { ok: boolean; text: string } | null;
+
+// If the one-time database upgrade for folders has not been run yet, say so clearly.
+function dbError(message: string) {
+  return /category/i.test(message)
+    ? "The folders feature needs a one-time database update. Ask the admin to run supabase/upgrade-folders.sql."
+    : message;
+}
 
 function Feedback({ msg }: { msg: Msg }) {
   if (!msg) return null;
@@ -25,12 +36,13 @@ function Feedback({ msg }: { msg: Msg }) {
 function UploadTools() {
   const { user, profile } = useAuth();
   const top = isTop(profile?.role);
+  const anyDisc = top || profile?.role === "teacher";
   const ownDisc = profile?.discipline ?? "dpharm";
 
   // ---- Quick post (notice, optional photo, optional highlight)
   const [nTitle, setNTitle] = useState("");
   const [nBody, setNBody] = useState("");
-  const [nDisc, setNDisc] = useState(top ? "all" : ownDisc);
+  const [nDisc, setNDisc] = useState(top ? "all" : anyDisc ? "bpharm" : ownDisc);
   const [nPinned, setNPinned] = useState(false);
   const [nPhoto, setNPhoto] = useState<File | null>(null);
   const [nPreview, setNPreview] = useState("");
@@ -41,6 +53,7 @@ function UploadTools() {
 
   // ---- Study material (PDF or video link)
   const [kind, setKind] = useState<"pdf" | "video">("pdf");
+  const [lFolder, setLFolder] = useState<FolderValue>("notes");
   const [lTitle, setLTitle] = useState("");
   const [lSubject, setLSubject] = useState("");
   const [lDisc, setLDisc] = useState(ownDisc);
@@ -49,6 +62,8 @@ function UploadTools() {
   const [lKey, setLKey] = useState(0);
   const [lBusy, setLBusy] = useState(false);
   const [lMsg, setLMsg] = useState<Msg>(null);
+  const [lDone, setLDone] = useState<{ folder: FolderValue; subject: string } | null>(null);
+  const [subjectsKey, setSubjectsKey] = useState(0);
 
   // ---- Uploads list (Sub-admin: own only. Admin / Vice Admin: everything)
   const [notices, setNotices] = useState<Notice[]>([]);
@@ -61,6 +76,8 @@ function UploadTools() {
     setNPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [nPhoto]);
+
+  const subjectOptions = useSubjects(anyDisc ? lDisc : ownDisc, subjectsKey);
 
   const loadList = useCallback(async () => {
     if (!user) return;
@@ -110,7 +127,7 @@ function UploadTools() {
     const { error } = await supabase.from("notices").insert({
       title: nTitle.trim(),
       body: nBody.trim(),
-      discipline: top ? nDisc : ownDisc,
+      discipline: anyDisc ? nDisc : ownDisc,
       author_id: user.id,
       author_name: profile.full_name,
       image_path: imagePath,
@@ -134,7 +151,8 @@ function UploadTools() {
   async function addMaterial(e: React.FormEvent) {
     e.preventDefault();
     if (!user || !profile) return;
-    const discipline = top ? lDisc : ownDisc;
+    const discipline = anyDisc ? lDisc : ownDisc;
+    setLDone(null);
 
     if (kind === "video") {
       if (!isSafeHttpsUrl(lUrl)) return setLMsg({ ok: false, text: "Paste a full link starting with https://" });
@@ -144,13 +162,14 @@ function UploadTools() {
         title: lTitle.trim(),
         subject: lSubject.trim(),
         discipline,
+        category: lFolder,
         kind: "video",
         video_url: lUrl.trim(),
         uploader_id: user.id,
         uploader_name: profile.full_name,
       });
       setLBusy(false);
-      if (ins.error) return setLMsg({ ok: false, text: ins.error.message });
+      if (ins.error) return setLMsg({ ok: false, text: dbError(ins.error.message) });
     } else {
       if (!lFile) return setLMsg({ ok: false, text: "Choose a PDF file first." });
       if (lFile.type !== "application/pdf") return setLMsg({ ok: false, text: "Only PDF files are allowed." });
@@ -170,6 +189,7 @@ function UploadTools() {
         title: lTitle.trim(),
         subject: lSubject.trim(),
         discipline,
+        category: lFolder,
         kind: "pdf",
         file_path: path,
         file_name: lFile.name,
@@ -179,15 +199,19 @@ function UploadTools() {
       setLBusy(false);
       if (ins.error) {
         await supabase.storage.from("lecture-notes").remove([path]);
-        return setLMsg({ ok: false, text: ins.error.message });
+        return setLMsg({ ok: false, text: dbError(ins.error.message) });
       }
     }
-    setLMsg({ ok: true, text: kind === "video" ? "Video link added." : "PDF uploaded." });
+    const where = `${folderLabel(lFolder)}${lSubject.trim() ? ` › ${lSubject.trim()}` : ""}`;
+    setLMsg({ ok: true, text: `${kind === "video" ? "Video link added" : "PDF uploaded"} to ${where}.` });
+    setLDone({ folder: lFolder, subject: lSubject.trim() });
+    // Folder, subject and programme stay as they are: uploaders usually add
+    // several files to the same place, one after another.
     setLTitle("");
-    setLSubject("");
     setLUrl("");
     setLFile(null);
     setLKey((k) => k + 1);
+    setSubjectsKey((k) => k + 1);
     loadList();
   }
 
@@ -216,7 +240,7 @@ function UploadTools() {
     loadList();
   }
 
-  const discOptions = top ? DISCIPLINES : DISCIPLINES.filter((d) => d.value === ownDisc);
+  const discOptions = anyDisc ? DISCIPLINES : DISCIPLINES.filter((d) => d.value === ownDisc);
 
   return (
     <div className="mx-auto max-w-5xl space-y-8 px-4 py-8">
@@ -248,7 +272,7 @@ function UploadTools() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="nd">For</label>
-              {top ? (
+              {anyDisc ? (
                 <select id="nd" className="input" value={nDisc} onChange={(e) => setNDisc(e.target.value)}>
                   <option value="all">All programmes</option>
                   {DISCIPLINES.map((d) => (
@@ -273,8 +297,9 @@ function UploadTools() {
         <form onSubmit={addMaterial} className="panel space-y-4">
           <div>
             <h2 className="text-xl font-semibold text-brand-dark">Study material</h2>
-            <p className="text-sm text-ink/65">Upload a PDF, or paste a link to a video (YouTube, Google Drive).</p>
+            <p className="text-sm text-ink/65">Choose the folder first, then upload a PDF or paste a video link (YouTube, Google Drive).</p>
           </div>
+          <FolderPicker value={lFolder} onChange={setLFolder} idPrefix="up" />
           <div className="flex gap-2" role="group" aria-label="Type of material">
             <button type="button" className={kind === "pdf" ? "btn-primary" : "btn-ghost"} onClick={() => setKind("pdf")}>PDF notes</button>
             <button type="button" className={kind === "video" ? "btn-primary" : "btn-ghost"} onClick={() => setKind("video")}>Video link</button>
@@ -284,17 +309,14 @@ function UploadTools() {
             <input id="lt" required maxLength={120} className="input" value={lTitle} onChange={(e) => setLTitle(e.target.value)} />
           </div>
           <div>
-            <label className="label" htmlFor="ls">Subject</label>
-            <input id="ls" required maxLength={80} className="input" placeholder="e.g. Pharmacology" value={lSubject} onChange={(e) => setLSubject(e.target.value)} />
-          </div>
-          <div>
             <label className="label" htmlFor="ld">Programme</label>
-            <select id="ld" className="input" value={top ? lDisc : ownDisc} disabled={!top} onChange={(e) => setLDisc(e.target.value)}>
+            <select id="ld" className="input" value={anyDisc ? lDisc : ownDisc} disabled={!anyDisc} onChange={(e) => setLDisc(e.target.value)}>
               {discOptions.map((d) => (
                 <option key={d.value} value={d.value}>{d.label}</option>
               ))}
             </select>
           </div>
+          <SubjectInput id="ls" required value={lSubject} onChange={setLSubject} suggestions={subjectOptions} />
           {kind === "pdf" ? (
             <div>
               <label className="label" htmlFor="pdf">PDF file (max {MAX_PDF_MB} MB)</label>
@@ -308,6 +330,13 @@ function UploadTools() {
             </div>
           )}
           <Feedback msg={lMsg} />
+          {lDone && lMsg?.ok && (
+            <p className="text-sm">
+              <Link className="font-medium text-brand underline" href={`/library?folder=${lDone.folder}${lDone.subject ? `&subject=${encodeURIComponent(lDone.subject)}` : ""}`}>
+                Open this folder in the Library
+              </Link>
+            </p>
+          )}
           <button className="btn-primary w-full sm:w-auto" disabled={lBusy}>{lBusy ? "Saving…" : kind === "pdf" ? "Upload PDF" : "Add video"}</button>
         </form>
       </div>
@@ -346,7 +375,8 @@ function UploadTools() {
                 <li key={n.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                   <span>
                     <span className="mr-1 rounded bg-brand-tint px-1.5 py-0.5 text-xs font-medium">{n.kind === "video" ? "Video" : "PDF"}</span>
-                    {n.title} <span className="text-xs text-ink/55">({disciplineLabel(n.discipline)}{top && n.uploader_name ? ` · ${n.uploader_name}` : ""})</span>
+                    <span className="mr-1 rounded bg-amber-soft px-1.5 py-0.5 text-xs font-medium">{folderLabel(n.category)}</span>
+                    {n.title} <span className="text-xs text-ink/55">({n.subject ? `${n.subject} · ` : ""}{disciplineLabel(n.discipline)}{top && n.uploader_name ? ` · ${n.uploader_name}` : ""})</span>
                   </span>
                   <button className="btn-danger" onClick={() => deleteNote(n)}>Delete</button>
                 </li>
@@ -362,8 +392,8 @@ function UploadTools() {
 export default function UploadPage() {
   return (
     <>
-      <PageHeader title="Upload" subtitle="Post notices, photos, PDFs and videos for your students." />
-      <RoleGuard allow={["uploader", "vice_admin", "admin"]}>
+      <PageHeader title="Upload" subtitle="Post notices, photos, PDFs and videos. Choose a folder: Notes, Practical Notes or Syllabus." />
+      <RoleGuard allow={["uploader", "teacher", "vice_admin", "admin"]}>
         <UploadTools />
       </RoleGuard>
     </>
