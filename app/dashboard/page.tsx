@@ -10,12 +10,12 @@ function Cards() {
   const { profile, user } = useAuth();
   const cards = [
     { href: "/notices", title: "Notices", text: "Latest announcements and highlights." },
-    { href: "/lecture-notes", title: "Study material", text: "PDF notes and video links for your programme." },
-    { href: "/library", title: "Library", text: "Large PDFs and files from the department." },
+    { href: "/library", title: "Study material", text: "PDF notes and video links for your programme." },
+    { href: "/library", title: "Library", text: "Notes, Practical Notes and Syllabus, in folders by subject." },
     { href: "/videos", title: "Videos", text: "Recorded lectures from the department." },
     { href: "/alumni", title: "Alumni", text: "Graduates of the department." },
   ];
-  if (profile && isStaff(profile.role)) cards.push({ href: "/upload", title: "Upload", text: "Post notices, PDFs and videos." });
+  if (profile && isStaff(profile.role)) cards.push({ href: "/upload", title: "Upload", text: "Post notices, PDFs and videos into the right folder." });
   if (profile && isTop(profile.role)) cards.push({ href: "/admin", title: "Admin", text: "Manage staff and the gallery." });
 
   return (
