@@ -65,6 +65,7 @@ export default function LoginPage() {
           </div>
           <Turnstile ref={turnstileRef} onToken={setToken} />
           {msg && <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">{msg}</p>}
+          <a href="/reset-password" className="block text-sm text-brand underline">Forgot password?</a>
           <button className="btn-primary w-full" disabled={busy || !token}>{busy ? "Please wait…" : "Log in"}</button>
           <p className="text-center text-sm text-ink/70">
             New here? <Link href="/signup" className="font-medium text-brand underline">Create an account</Link>
