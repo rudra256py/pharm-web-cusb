@@ -58,6 +58,7 @@ export const config = {
   matcher: [
     "/dashboard/:path*",
     "/lecture-notes/:path*",
+    "/classroom/:path*",
     "/upload/:path*",
     "/admin/:path*",
     "/alumni/:path*",
