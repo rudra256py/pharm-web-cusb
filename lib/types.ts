@@ -5,6 +5,7 @@ export type Profile = {
   email: string | null;
   full_name: string;
   role: Role;
+  approved?: boolean;
   discipline: string;
   enrollment_number: string | null;
   created_at: string;
@@ -27,6 +28,7 @@ export type LectureNote = {
   title: string;
   subject: string;
   discipline: string;
+  category?: string | null; // library folder: notes / practical / syllabus
   kind: "pdf" | "video";
   file_path: string | null;
   file_name: string | null;
@@ -70,6 +72,7 @@ export type DriveFile = {
   title: string;
   subject: string;
   discipline: string;
+  category?: string | null; // library folder: notes / practical / syllabus
   drive_file_id: string;
   file_name: string;
   mime_type: string;
