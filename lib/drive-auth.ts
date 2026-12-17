@@ -5,7 +5,7 @@ import { isTop } from "@/lib/constants";
 // the browser claims). Returns the supabase client so the database rules (RLS)
 // keep applying to every query made on the user's behalf.
 export async function getSessionUser() {
-  const sb = createServerSupabase();
+  const sb = await createServerSupabase();
   const { data } = await sb.auth.getUser();
   if (!data.user) return { sb, user: null, role: null as string | null, profile: null };
   const { data: profile } = await sb
