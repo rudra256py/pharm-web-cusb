@@ -9,7 +9,7 @@ import { site } from "@/data/site";
 
 const SECTIONS = [
   { href: "/notices", title: "Notices", text: "Exam dates, circulars and announcements from the department." },
-  { href: "/lecture-notes", title: "Lecture Notes", text: "PDF notes uploaded by your class representatives and faculty. Login required." },
+  { href: "/library", title: "Library", text: "PDF notes uploaded by your class representatives and faculty. Login required." },
   { href: "/alumni", title: "Alumni", text: "Find graduates of the department and see where they work." },
   { href: "/gallery", title: "Gallery", text: "Photos from department events and activities." },
 ];
@@ -39,7 +39,7 @@ export default function HomePage() {
             <p className="mt-4 max-w-lg text-lg text-ink/75">{site.tagline}</p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href="/notices" className="btn-primary">Read latest notices</Link>
-              <Link href="/lecture-notes" className="btn-ghost">Open lecture notes</Link>
+              <Link href="/library" className="btn-ghost">Open the library</Link>
             </div>
           </div>
 
