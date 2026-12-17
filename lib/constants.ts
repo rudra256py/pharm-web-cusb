@@ -5,12 +5,83 @@ export const DISCIPLINES = [
   { value: "phd", label: "Ph.D." },
 ] as const;
 
-export type Role = "student" | "uploader" | "alumni" | "vice_admin" | "admin";
+// ---------------------------------------------------------------------------
+// LIBRARY FOLDERS. To add another folder (e.g. "Previous papers"), add one line
+// here. Nothing else needs to change (the database accepts any short folder id).
+// ---------------------------------------------------------------------------
+export const FOLDERS = [
+  { value: "notes", label: "Notes", desc: "Theory and lecture notes" },
+  { value: "practical", label: "Practical Notes", desc: "Lab manuals, practical records, viva questions" },
+  { value: "syllabus", label: "Syllabus", desc: "Syllabus, curriculum and exam scheme" },
+] as const;
+
+export type FolderValue = (typeof FOLDERS)[number]["value"];
+
+// Old files (uploaded before folders existed) have no folder: they count as Notes.
+export function normFolder(value?: string | null): FolderValue {
+  return FOLDERS.find((f) => f.value === value)?.value ?? "notes";
+}
+
+export function folderLabel(value?: string | null): string {
+  return FOLDERS.find((f) => f.value === normFolder(value))!.label;
+}
+
+export const isFolder = (value: unknown): value is FolderValue =>
+  FOLDERS.some((f) => f.value === value);
+
+// Subject sub-folders are created automatically from the "Subject" field.
+// These names are only suggestions in the Subject box, so every uploader spells
+// them the same way. Anything else can still be typed.
+export const SUBJECT_SUGGESTIONS: Record<string, string[]> = {
+  dpharm: [
+    "Pharmaceutics",
+    "Pharmaceutical Chemistry",
+    "Pharmacognosy",
+    "Biochemistry and Clinical Pathology",
+    "Human Anatomy and Physiology",
+    "Health Education and Community Pharmacy",
+    "Pharmacology",
+    "Pharmaceutical Jurisprudence",
+    "Drug Store and Business Management",
+    "Hospital and Clinical Pharmacy",
+  ],
+  bpharm: [
+    "Human Anatomy and Physiology",
+    "Pharmaceutical Analysis",
+    "Pharmaceutics",
+    "Pharmaceutical Organic Chemistry",
+    "Biochemistry",
+    "Pathophysiology",
+    "Pharmaceutical Microbiology",
+    "Physical Pharmaceutics",
+    "Medicinal Chemistry",
+    "Pharmacology",
+    "Pharmacognosy",
+    "Industrial Pharmacy",
+    "Pharmaceutical Jurisprudence",
+    "Instrumental Methods of Analysis",
+    "Biopharmaceutics and Pharmacokinetics",
+    "Pharmaceutical Biotechnology",
+    "Quality Assurance",
+    "Clinical Pharmacy",
+    "Hospital Pharmacy",
+  ],
+};
+
+// Same subject typed two ways ("pharmacology " / "Pharmacology") = one sub-folder.
+export function subjectKey(subject?: string | null): string {
+  return (subject ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+export const NO_SUBJECT = "General";
+
+export type Role = "student" | "uploader" | "alumni" | "vice_admin" | "admin" | "teacher";
 
 export const ROLE_LABELS: Record<Role, string> = {
   student: "Student",
   uploader: "Sub-admin",
   alumni: "Alumni",
+  teacher: "Teacher",
   vice_admin: "Vice Admin",
   admin: "Admin",
 };
@@ -22,7 +93,7 @@ export function isTop(role?: string | null): boolean {
 
 // Admin + Vice Admin + Sub-admin: can upload.
 export function isStaff(role?: string | null): boolean {
-  return isTop(role) || role === "uploader";
+  return isTop(role) || role === "uploader" || role === "teacher";
 }
 
 export function disciplineLabel(value: string): string {
