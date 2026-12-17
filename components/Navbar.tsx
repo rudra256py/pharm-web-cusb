@@ -7,13 +7,14 @@ import { useAuth } from "@/context/AuthContext";
 import { ROLE_LABELS, isStaff, isTop } from "@/lib/constants";
 import { site } from "@/data/site";
 
+const MORE = ["/academics", "/faculty", "/gallery", "/videos", "/alumni"];
 const LINKS = [
   { href: "/", label: "Home" },
   { href: "/academics", label: "Academics" },
   { href: "/faculty", label: "Faculty" },
   { href: "/notices", label: "Notices" },
-  { href: "/lecture-notes", label: "Lecture Notes" },
   { href: "/library", label: "Library" },
+  { href: "/classroom", label: "Classroom", members: true },
   { href: "/gallery", label: "Gallery" },
   { href: "/videos", label: "Videos" },
   { href: "/alumni", label: "Alumni" },
@@ -25,7 +26,7 @@ export default function Navbar() {
   const { user, profile, loading, signOut } = useAuth();
   const [open, setOpen] = useState(false);
 
-  const links = [...LINKS];
+  const links = LINKS.filter((l) => !("members" in l) || user);
   if (user) links.unshift({ href: "/dashboard", label: "Dashboard" });
   if (profile && isStaff(profile.role)) {
     links.push({ href: "/upload", label: "Upload" });
@@ -66,11 +67,19 @@ export default function Navbar() {
         </Link>
 
         <div className="hidden items-center gap-1 lg:flex">
-          {links.map((l) => (
+          {links.filter((l) => !MORE.includes(l.href)).map((l) => (
             <Link key={l.href} href={l.href} className={linkClass(l.href)}>
               {l.label}
             </Link>
           ))}
+          <details className="relative">
+            <summary className={`${linkClass("/more")} cursor-pointer list-none`}>About ▾</summary>
+            <div className="absolute right-0 z-20 mt-1 w-40 rounded-lg border border-ink/10 bg-white p-1 shadow-lg">
+              {links.filter((l) => MORE.includes(l.href)).map((l) => (
+                <Link key={l.href} href={l.href} className={`${linkClass(l.href)} block`}>{l.label}</Link>
+              ))}
+            </div>
+          </details>
           {loading ? null : user ? (
             <div className="ml-2 flex items-center gap-2 border-l border-ink/10 pl-3">
               <span className="text-xs text-ink/70">
