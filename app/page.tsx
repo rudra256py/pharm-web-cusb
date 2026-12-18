@@ -4,12 +4,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { Notice } from "@/lib/types";
-import { disciplineLabel, formatDate } from "@/lib/constants";
+import { FOLDERS, disciplineLabel, formatDate } from "@/lib/constants";
 import { site } from "@/data/site";
 
 const SECTIONS = [
   { href: "/notices", title: "Notices", text: "Exam dates, circulars and announcements from the department." },
-  { href: "/library", title: "Library", text: "PDF notes uploaded by your class representatives and faculty. Login required." },
   { href: "/alumni", title: "Alumni", text: "Find graduates of the department and see where they work." },
   { href: "/gallery", title: "Gallery", text: "Photos from department events and activities." },
 ];
@@ -65,6 +64,22 @@ export default function HomePage() {
               ))}
             </div>
           </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 pt-12">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <h2 className="text-2xl font-semibold text-brand-dark">Library</h2>
+          <Link href="/library" className="btn-primary">Open the Library</Link>
+        </div>
+        <p className="mt-1 text-sm text-ink/70">Study material for your programme. Login required.</p>
+        <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+          {FOLDERS.map((f) => (
+            <Link key={f.value} href={`/library?folder=${f.value}`} className="panel !p-4 transition hover:border-brand">
+              <h3 className="font-semibold text-brand-dark">{f.label}</h3>
+              <p className="mt-1 text-xs text-ink/60">{f.desc}</p>
+            </Link>
+          ))}
         </div>
       </section>
 
