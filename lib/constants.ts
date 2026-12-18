@@ -11,8 +11,13 @@ export const DISCIPLINES = [
 // ---------------------------------------------------------------------------
 export const FOLDERS = [
   { value: "notes", label: "Notes", desc: "Theory and lecture notes" },
-  { value: "practical", label: "Practical Notes", desc: "Lab manuals, practical records, viva questions" },
+  { value: "practical", label: "Practicals", desc: "Lab manuals, practical records, viva questions" },
+  { value: "assignments", label: "Assignments", desc: "Assignment sheets, question banks and solutions" },
+  { value: "papers", label: "Previous Papers", desc: "Past exam and sessional question papers" },
+  { value: "books", label: "Books & References", desc: "Textbooks, reference books and journals" },
+  { value: "videos", label: "Video Lectures", desc: "Recorded lectures and demonstration videos" },
   { value: "syllabus", label: "Syllabus", desc: "Syllabus, curriculum and exam scheme" },
+  { value: "other", label: "Other", desc: "Forms, circulars and anything else" },
 ] as const;
 
 export type FolderValue = (typeof FOLDERS)[number]["value"];
