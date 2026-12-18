@@ -72,7 +72,7 @@ export default function HomePage() {
           <h2 className="text-2xl font-semibold text-brand-dark">Library</h2>
           <Link href="/library" className="btn-primary">Open the Library</Link>
         </div>
-        <p className="mt-1 text-sm text-ink/70">Study material for your programme. Login required.</p>
+        <p className="mt-1 text-sm text-ink/70">Study material for every programme. Open to everyone, no login needed.</p>
         <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
           {FOLDERS.map((f) => (
             <Link key={f.value} href={`/library?folder=${f.value}`} className="panel !p-4 transition hover:border-brand">
