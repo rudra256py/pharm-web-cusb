@@ -63,7 +63,6 @@ export const config = {
     "/admin/:path*",
     "/alumni/:path*",
     "/videos/:path*",
-    "/library/:path*",
     "/login",
     "/signup",
   ],
