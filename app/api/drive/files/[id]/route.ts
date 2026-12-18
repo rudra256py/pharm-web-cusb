@@ -15,7 +15,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const params = await ctx.params;
   if (!UUID.test(params.id)) return new NextResponse("Not found", { status: 404 });
   const { sb, user } = await getSessionUser();
-  if (!user) return new NextResponse("Please log in.", { status: 401 });
+  // Library files are public: no login needed to read. Row-level security still decides what is visible.
   if (!driveConfigured()) return new NextResponse("Google Drive is not set up.", { status: 503 });
 
   // Row-level security decides: no row back = this user may not open it.
