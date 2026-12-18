@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PageHeader from "@/components/PageHeader";
-import RoleGuard from "@/components/RoleGuard";
 import FolderPicker from "@/components/FolderPicker";
 import SubjectInput from "@/components/SubjectInput";
 import { useAuth } from "@/context/AuthContext";
@@ -333,7 +332,7 @@ function Library() {
           <label className="label" htmlFor="lq">{folder ? `Search in ${folderLabel(folder)}` : "Search all folders"}</label>
           <input id="lq" className="input" placeholder="Title or subject" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
-        {canManage && (
+        {(
           <div>
             <label className="label" htmlFor="lp">Programme</label>
             <select id="lp" className="input" value={disc} onChange={(e) => setDisc(e.target.value)}>
@@ -434,12 +433,10 @@ function Library() {
 export default function LibraryPage() {
   return (
     <>
-      <PageHeader title="Library" subtitle="Notes, Practical Notes and Syllabus, organised in folders and by subject." />
-      <RoleGuard>
-        <Suspense fallback={<p className="py-16 text-center text-sm text-ink/60">Loading…</p>}>
-          <Library />
-        </Suspense>
-      </RoleGuard>
+      <PageHeader title="Library" subtitle="Open to everyone. Notes, practicals, assignments and more, by folder and subject." />
+      <Suspense fallback={<p className="py-16 text-center text-sm text-ink/60">Loading…</p>}>
+        <Library />
+      </Suspense>
     </>
   );
 }
