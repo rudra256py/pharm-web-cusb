@@ -1,4 +1,3 @@
-[Uploading SETUP-DRIVE.md…]()
 # Google Drive library: one-time setup
 
 Admin / Vice Admin upload big files on the website's **Library** page. The file
@@ -8,10 +7,10 @@ through the website; they never get a Drive link and never see any credential.
 ## 1. Run the SQL
 Supabase -> SQL Editor -> run `supabase/upgrade-members.sql` (after the earlier files).
 
-## 2. The Drive folder (automatic)
-Nothing to do. The first time an Admin uploads, the website creates a private folder
-called "Pharm Website Files" in your Drive. (The `drive.file` permission cannot use a
-folder you made by hand, so the website makes its own.) Never share that folder publicly.
+## 2. Make a Drive folder
+Create a folder in Google Drive (e.g. "Pharm Website Files"). Keep it **Private**
+(do NOT share it with "anyone with the link"). Open it and copy the ID from the URL:
+`https://drive.google.com/drive/folders/<THIS-PART-IS-THE-ID>`
 
 ## 3. Create Google API credentials (5 minutes)
 1. console.cloud.google.com -> create a project.
@@ -32,7 +31,7 @@ folder you made by hand, so the website makes its own.) Never share that folder 
    -> sign in with the Google account that OWNS the folder.
 4. Step 2 -> "Exchange authorization code for tokens" -> copy the **Refresh token**.
 
-## 5. Add the three secrets in Vercel
+## 5. Add the four secrets in Vercel
 Project -> Settings -> Environment Variables (all environments), then redeploy:
 
 | Name | Value |
@@ -40,14 +39,13 @@ Project -> Settings -> Environment Variables (all environments), then redeploy:
 | GOOGLE_CLIENT_ID | from step 3 |
 | GOOGLE_CLIENT_SECRET | from step 3 |
 | GOOGLE_REFRESH_TOKEN | from step 4 |
+| GOOGLE_DRIVE_FOLDER_ID | from step 2 |
 
 Never put these in the code, in GitHub, or in a variable starting with `NEXT_PUBLIC_`.
 
 ## Notes
 * Only files uploaded through the website are visible to it (scope `drive.file`);
   files you drop into the folder by hand will not appear. Always upload via /library.
-* You may see "Issues found" on the Google Branding page. They only concern optional
-  brand verification, which this non-sensitive scope does not need.
 * Files count against the Google account's storage (15 GB free).
 * Downloads are streamed through the website. On Vercel's free plan a single
   request can run for a limited time, so a very large file on a slow connection

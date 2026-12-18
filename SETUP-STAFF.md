@@ -1,11 +1,10 @@
-[SETUP-STAFF.md](https://github.com/user-attachments/files/35905887/SETUP-STAFF.md)
 # Staff setup checklist (do in this order)
 
 ## A. One-time setup (about 10 minutes)
 - [ ] Supabase → SQL Editor → run `supabase/upgrade-staff.sql` (once; safe to run again).
 - [ ] Upload this updated project to GitHub (replace the files). Vercel redeploys by itself.
 - [ ] Supabase → Authentication → Providers → Email: keep "Confirm email" ON.
-- [ ] Supabase → Authentication → Attack Protection: turn ON CAPTCHA (Cloudflare Turnstile is free). Stops password-guessing bots.
+- [ ] CAPTCHA: do NOT turn it on in Supabase yet. Follow `SETUP-AUTH.md` first (the website code must send the CAPTCHA token, or everyone gets locked out).
 - [ ] Supabase → Authentication → Policies/Password: set minimum password length to 10.
 - [ ] Supabase → Authentication → MFA: make sure "TOTP" is enabled.
 
