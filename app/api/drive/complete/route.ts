@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUser, canManageFiles } from "@/lib/drive-auth";
 import { deleteFile, folderId, getMeta } from "@/lib/drive";
-import { DISCIPLINES } from "@/lib/constants";
+import { DISCIPLINES, isFolder } from "@/lib/constants";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,23 +14,25 @@ export async function POST(req: Request) {
   if (!canManageFiles(role)) return NextResponse.json({ error: "Not allowed." }, { status: 403 });
 
   const b = (await req.json().catch(() => null)) as {
-    fileId?: string; title?: string; subject?: string; discipline?: string;
+    fileId?: string; title?: string; subject?: string; discipline?: string; category?: string;
   } | null;
   const title = String(b?.title ?? "").trim().slice(0, 150);
   const subject = String(b?.subject ?? "").trim().slice(0, 100);
   const discipline = String(b?.discipline ?? "");
+  const category = String(b?.category ?? "notes");
+  if (!isFolder(category)) return NextResponse.json({ error: "Unknown folder." }, { status: 400 });
   const validDisc = discipline === "all" || DISCIPLINES.some((d) => d.value === discipline);
   if (!b?.fileId || !title || !validDisc) return NextResponse.json({ error: "Missing details." }, { status: 400 });
 
   const meta = await getMeta(b.fileId);
-  if (!meta || !meta.parents?.includes(await folderId())) {
+  if (!meta || !meta.parents?.includes(folderId())) {
     return NextResponse.json({ error: "File not found in the library folder." }, { status: 400 });
   }
 
   const { data, error } = await sb
     .from("drive_files")
     .insert({
-      title, subject, discipline,
+      title, subject, discipline, category,
       drive_file_id: meta.id,
       file_name: meta.name,
       mime_type: meta.mimeType,
